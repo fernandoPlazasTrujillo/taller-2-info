@@ -1,0 +1,651 @@
+import mysql.connector
+
+class networkDevice:
+    def __init__(self, device_name, manufacturer, model):
+        self.device_name = device_name
+        self.manufacturer = manufacturer
+        self.model = model
+
+    def __str__(self):
+        return f'{self.device_name} ({self.manufacturer} - {self.model})'
+
+
+class Router(networkDevice):
+    def __init__(self, device_name, manufacturer, model, routing_protocols=None):
+        super().__init__(device_name, manufacturer, model)
+        self.routing_protocols = routing_protocols if routing_protocols else []
+        self.routing_table = [] #lista de rutas
+
+    def add_route(self, destination_address, next_hop, metric, interface):
+        route = RouteEntry(destination_address, next_hop, metric, interface)
+        self.routing_table.append(route)
+
+    def print_routing_table(self):
+        print(f"\nTabla de ruteo de {self.device_name}")
+        if not self.routing_table:
+            print("   (sin rutas configuradas)")
+        else:
+            for route in self.routing_table:
+                print(" ", route)
+
+
+class Switch(networkDevice):
+    def __init__(self, device_name, manufacturer, model, ports=24):
+        super().__init__(device_name, manufacturer, model)
+        self.ports = ports
+
+
+
+class Modem(networkDevice):
+    def __init__(self, device_name, manufacturer, model, technology="DSL"):
+        super().__init__(device_name, manufacturer, model)
+        self.technology = technology
+
+
+class RouteEntry:
+    def __init__(self, destination_address, next_hop, metric, interface):
+        self.destination_address = destination_address
+        self.next_hop = next_hop
+        self.metric = metric
+        self.interface = interface
+
+    def __str__(self):
+        return f'{self.destination_address} -> {self.next_hop} | metrica: {self.metric} | interfaz: {self.interface}'
+
+
+def get_conection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="",
+        database="myNetworkdb",
+    )
+
+class companyDAO:
+    def create(self, name, city):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "INSERT INTO company(name, city) VALUES (%s, %s)"
+        cursor.execute(sql, (name, city))
+        conn.commit()
+        conn.close()
+        print("empresa creada")
+
+    def read_all(self):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM company")
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def update(self, company_id, name, city):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "UPDATE company SET name = %s, city = %s WHERE id = %s"
+        cursor.execute(sql, (name, city, company_id))
+        conn.commit()
+        conn.close()
+        print("empresa actualizada")
+
+    def delete(self, company_id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "DELETE FROM company WHERE id = %s"
+        cursor.execute(sql, (company_id,))
+        conn.commit()
+        conn.close()
+        print("empresa eliminada")
+
+class NetworkDeviceDAO:
+    def create(self, device_name, manufacturer, model, company_id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "INSERT INTO networkDevice (device_name, manufacturer, model, company_id) VALUES (%s, %s, %s, %s)"
+        cursor.execute(sql, (device_name, manufacturer, model, company_id))
+        conn.commit()
+        conn.close()
+        print("dispocitivo creado")
+
+    def read_all(self):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM networkDevice")
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def update(self, device_id, device_name, manufacturer, model, company_id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "UPDATE networkDevice SET device_name=%s, manufacturer=%s, model=%s, company_id=%s WHERE id=%s"
+        cursor.execute(sql, (device_name, manufacturer, model, company_id, device_id))
+        conn.commit()
+        conn.close()
+        print("dispositivo actualizado")
+
+    def delete(self, device_id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "DELETE FROM networkDevice WHERE device_id=%s"
+        cursor.execute(sql, (device_id,))
+        conn.commit()
+        conn.close()
+        print("dispositivo eliminado")
+
+class RouterDAO:
+    def create(self, router_id, routing_protocols):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "INSERT INTO Router (id, routing_protocols) VALUES (%s, %s)"
+        cursor.execute(sql, (router_id, routing_protocols))
+        conn.commit()
+        conn.close()
+        print("router creado")
+
+    def read_all(self):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM Router")
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def update(self, Router_id, routing_protocols):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "UPDATE Router SET routing_protocols=%s WHERE id=%s"
+        cursor.execute(sql, (routing_protocols, Router_id))
+        conn.commit()
+        conn.close()
+        print("router actualizado")
+
+    def delete(self, router_id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "DELETE FROM Router WHERE id=%s"
+        cursor.execute(sql, (router_id,))
+        conn.commit()
+        conn.close()
+        print("router eliminado")
+
+
+class RouteDAO:
+    def create(self, route_id, destination_address, next_hop, metric, interface):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "INSERT INTO Route (router_id, destination_address, next_hop, metric, interface) VALUES (%s, %s, %s, %s, %s)"
+        cursor.execute(sql, (route_id, destination_address, next_hop, metric, interface))
+        conn.commit()
+        conn.close()
+        print("ruta creada")
+
+    def read_all(self):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM Route")
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def update(self, route_id, destination_address, next_hop, metric, interface):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "UPDATE Route SET destination_address=%s, next_hop=%s, metric=%s, interface=%s WHERE id=%s"
+        cursor.execute(sql, (destination_address, next_hop, metric, interface, route_id))
+        conn.commit()
+        conn.close()
+        print("ruta actualizada")
+
+    def delete(self, route_id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "DELETE FROM Route WHERE id=%s"
+        cursor.execute(sql, (route_id,))
+        conn.commit()
+        conn.close()
+        print("ruta eliminado")
+
+class SwitchDAO:
+    def create(self, id, ports, switching_capacity):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "INSERT INTO Switch (id, ports, switching_capacity) VALUES (%s, %s, %s)"
+        cursor.execute(sql, (id, ports, switching_capacity))
+        conn.commit()
+        conn.close()
+
+    def read_all(self):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM Switch")
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def update(self, id, ports=None, switching_capacity=None):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "UPDATE Switch SET ports=%s, switching_capacity=%s WHERE id=%s"
+        cursor.execute(sql, (ports, switching_capacity, id))
+        conn.commit()
+        conn.close()
+
+    def delete(self, id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM Switch WHERE id=%s", (id,))
+        conn.commit()
+        conn.close()
+
+class ModemDAO:
+    def create(self, id, connection_type, max_speed):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "INSERT INTO Modem (id, connection_type, max_speed) VALUES (%s, %s, %s)"
+        cursor.execute(sql, (id, connection_type, max_speed))
+        conn.commit()
+        conn.close()
+
+    def read_all(self):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM Modem")
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def update(self, id, connection_type=None, max_speed=None):
+        conn = get_conection()
+        cursor = conn.cursor()
+        sql = "UPDATE Modem SET connection_type=%s, max_speed=%s WHERE id=%s"
+        cursor.execute(sql, (connection_type, max_speed, id))
+        conn.commit()
+        conn.close()
+
+    def delete(self, id):
+        conn = get_conection()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM Modem WHERE id=%s", (id,))
+        conn.commit()
+        conn.close()
+
+class AnalyticalQueries:
+    def run_query(self, sql, params=None):
+        conn = get_conection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(sql, params or ())
+        result = cursor.fetchall()
+        conn.close()
+        return result
+
+    def devices_with_company(self):
+        sql = """
+        SELECT nd.device_name, nd.manufacturer, nd.model, c.name AS company_name
+        FROM networkDevice nd
+        JOIN company c ON nd.company_id = c.id;
+        """
+        return self.run_query(sql)
+
+    def routes_with_router_details(self):
+        sql = """
+        SELECT r.id AS route_id, r.destination_address, r.next_hop, r.metric, r.interface,
+               nd.device_name AS router_name, rt.routing_protocols
+        FROM Route r
+        JOIN Router rt ON r.router_id = rt.id
+        JOIN networkDevice nd ON rt.id = nd.id;
+        """
+        return self.run_query(sql)
+
+    def companies_without_routers(self):
+        sql = """
+        SELECT c.id, c.name, c.city
+        FROM company c
+        LEFT JOIN networkDevice nd ON c.id = nd.company_id
+        LEFT JOIN Router rt ON nd.id = rt.id
+        WHERE rt.id IS NULL;
+        """
+        return self.run_query(sql)
+
+    def count_devices_per_company(self):
+        sql = """
+        SELECT c.name AS company_name, COUNT(nd.id) AS num_devices
+        FROM company c
+        LEFT JOIN networkDevice nd ON c.id = nd.company_id
+        GROUP BY c.id, c.name;
+        """
+        return self.run_query(sql)
+
+    def most_used_interface(self):
+        sql = """
+        SELECT interface, COUNT(*) AS usos
+        FROM Route
+        GROUP BY interface
+        ORDER BY usos DESC
+        LIMIT 1;
+        """
+        return self.run_query(sql)
+
+    def mean_hops_per_router(self):
+        sql = """
+        SELECT r.router_id, AVG(r.metric) AS promedio_metricas
+        FROM Route r
+        GROUP BY r.router_id;
+        """
+        return self.run_query(sql)
+
+    def routing_protocols_usage(self):
+        sql = """
+        SELECT routing_protocols, COUNT(*) AS cantidad
+        FROM Router
+        GROUP BY routing_protocols
+        ORDER BY cantidad DESC;
+        """
+        return self.run_query(sql)
+
+    def companies_with_more_than_two_devices(self):
+        sql = """
+        SELECT c.name AS company_name, COUNT(nd.id) AS total_dispositivos
+        FROM company c
+        JOIN networkDevice nd ON c.id = nd.company_id
+        GROUP BY c.id, c.name
+        HAVING COUNT(nd.id) > 2;
+        """
+        return self.run_query(sql)
+
+
+
+def menu():
+    company_dao = companyDAO()
+    device_dao = NetworkDeviceDAO()
+    router_dao = RouterDAO()
+    route_dao = RouteDAO()
+    switch_dao = SwitchDAO()
+    modem_dao = ModemDAO()
+    queries = AnalyticalQueries()
+
+    while True:
+        print("\n MENÚ DE REDES ")
+        print("1. Gestionar Empresas")
+        print("2. Gestionar Dispositivos")
+        print("3. Gestionar Routers")
+        print("4. Gestionar Rutas")
+        print("5. Gestionar Switches")
+        print("6. Gestionar Modems")
+        print("7. Consultas Analíticas")
+        print("0. Salir")
+
+        opcion = input("Seleccione una opción: ")
+
+        if opcion == "1":
+            gestionar_empresas(company_dao)
+        elif opcion == "2":
+            gestionar_dispositivos(device_dao)
+        elif opcion == "3":
+            gestionar_routers(router_dao)
+        elif opcion == "4":
+            gestionar_rutas(route_dao)
+        elif opcion == "5":
+            gestionar_switches(switch_dao)
+        elif opcion == "6":
+            gestionar_modems(modem_dao)
+        elif opcion == "7":
+            gestionar_consultas(queries)
+        elif opcion == "0":
+            print("Saliendo del programa...")
+            break
+        else:
+            print(" Opción inválida, intente nuevamente.")
+
+def gestionar_empresas(company_dao):
+    while True:
+        print("\n EMPRESAS")
+        print("1. Crear empresa")
+        print("2. Ver empresas")
+        print("3. Actualizar empresa")
+        print("4. Eliminar empresa")
+        print("0. Volver al menú principal")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "1":
+            name = input("Nombre de la empresa: ")
+            city = input("Ciudad: ")
+            company_dao.create(name, city)
+        elif op == "2":
+            empresas = company_dao.read_all()
+            for e in empresas:
+                print(e)
+        elif op == "3":
+            cid = int(input("ID de la empresa a actualizar: "))
+            name = input("Nuevo nombre: ")
+            city = input("Nueva ciudad: ")
+            company_dao.update(cid, name, city)
+        elif op == "4":
+            cid = int(input("ID de la empresa a eliminar: "))
+            company_dao.delete(cid)
+        elif op == "0":
+            break
+
+def gestionar_dispositivos(device_dao):
+    while True:
+        print("\n DISPOSITIVOS")
+        print("1. Crear dispositivo")
+        print("2. Ver dispositivos")
+        print("3. Actualizar dispositivo")
+        print("4. Eliminar dispositivo")
+        print("0. Volver al menú principal")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "1":
+            name = input("Nombre del dispositivo: ")
+            manufacturer = input("Fabricante: ")
+            model = input("Modelo: ")
+            company_id = int(input("ID de la empresa: "))
+            device_dao.create(name, manufacturer, model, company_id)
+        elif op == "2":
+            devices = device_dao.read_all()
+            for d in devices:
+                print(d)
+        elif op == "3":
+            did = int(input("ID del dispositivo a actualizar: "))
+            name = input("Nuevo nombre: ")
+            manufacturer = input("Nuevo fabricante: ")
+            model = input("Nuevo modelo: ")
+            company_id = int(input("Nuevo ID de empresa: "))
+            device_dao.update(did, name, manufacturer, model, company_id)
+        elif op == "4":
+            did = int(input("ID del dispositivo a eliminar: "))
+            device_dao.delete(did)
+        elif op == "0":
+            break
+
+def gestionar_routers(router_dao):
+    while True:
+        print("\n ROUTERS")
+        print("1. Crear router")
+        print("2. Ver routers")
+        print("3. Actualizar router")
+        print("4. Eliminar router")
+        print("0. Volver al menú principal")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "1":
+            rid = int(input("ID del dispositivo (debe existir en networkDevice): "))
+            proto = input("Protocolo de ruteo (ej. OSPF, BGP): ")
+            router_dao.create(rid, proto)
+        elif op == "2":
+            routers = router_dao.read_all()
+            for r in routers:
+                print(r)
+        elif op == "3":
+            rid = int(input("ID del router a actualizar: "))
+            proto = input("Nuevo protocolo de ruteo: ")
+            router_dao.update(rid, proto)
+        elif op == "4":
+            rid = int(input("ID del router a eliminar: "))
+            router_dao.delete(rid)
+        elif op == "0":
+            break
+
+def gestionar_rutas(route_dao):
+    while True:
+        print("\n RUTAS")
+        print("1. Crear ruta")
+        print("2. Ver rutas")
+        print("3. Actualizar ruta")
+        print("4. Eliminar ruta")
+        print("0. Volver al menú principal")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "1":
+            rid = int(input("ID del router: "))
+            dest = input("Dirección destino: ")
+            nh = input("Next hop: ")
+            metric = int(input("Métrica: "))
+            iface = input("Interfaz: ")
+            route_dao.create(rid, dest, nh, metric, iface)
+        elif op == "2":
+            routes = route_dao.read_all()
+            for r in routes:
+                print(r)
+        elif op == "3":
+            rid = int(input("ID de la ruta a actualizar: "))
+            dest = input("Nueva dirección destino: ")
+            nh = input("Nuevo next hop: ")
+            metric = int(input("Nueva métrica: "))
+            iface = input("Nueva interfaz: ")
+            route_dao.update(rid, dest, nh, metric, iface)
+        elif op == "4":
+            rid = int(input("ID de la ruta a eliminar: "))
+            route_dao.delete(rid)
+        elif op == "0":
+            break
+
+def gestionar_switches(switch_dao):
+    while True:
+        print("\n GESTIONAR SWITCHES")
+        print("1. Agregar Switch")
+        print("2. Ver Switches")
+        print("3. Actualizar Switch")
+        print("4. Eliminar Switch")
+        print("0. Volver")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "1":
+            id = input("ID del dispositivo (ya debe existir en NetworkDevice): ")
+            ports = input("Cantidad de puertos: ")
+            capacity = input("Capacidad de conmutación (ej: 10 Gbps): ")
+            switch_dao.create(id, ports, capacity)
+            print(" Switch agregado.")
+        elif op == "2":
+            switches = switch_dao.read_all()
+            for s in switches:
+                print(s)
+        elif op == "3":
+            id = input("ID del switch a actualizar: ")
+            ports = input("Nueva cantidad de puertos: ")
+            capacity = input("Nueva capacidad de conmutación: ")
+            switch_dao.update(id, ports, capacity)
+            print(" Switch actualizado.")
+        elif op == "4":
+            id = input("ID del switch a eliminar: ")
+            switch_dao.delete(id)
+            print(" Switch eliminado.")
+        elif op == "0":
+            break
+        else:
+            print(" Opción inválida.")
+
+
+def gestionar_modems(modem_dao):
+    while True:
+        print("\n GESTIONAR MODEMS")
+        print("1. Agregar Modem")
+        print("2. Ver Modems")
+        print("3. Actualizar Modem")
+        print("4. Eliminar Modem")
+        print("0. Volver")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "1":
+            id = input("ID del dispositivo (ya debe existir en NetworkDevice): ")
+            conn_type = input("Tipo de conexión (DSL/Cable/Fibra): ")
+            speed = input("Velocidad máxima (ej: 100 Mbps): ")
+            modem_dao.create(id, conn_type, speed)
+            print(" Modem agregado.")
+        elif op == "2":
+            modems = modem_dao.read_all()
+            for m in modems:
+                print(m)
+        elif op == "3":
+            id = input("ID del modem a actualizar: ")
+            conn_type = input("Nuevo tipo de conexión: ")
+            speed = input("Nueva velocidad máxima: ")
+            modem_dao.update(id, conn_type, speed)
+            print(" Modem actualizado.")
+        elif op == "4":
+            id = input("ID del modem a eliminar: ")
+            modem_dao.delete(id)
+            print(" Modem eliminado.")
+        elif op == "0":
+            break
+        else:
+            print(" Opción inválida.")
+
+
+
+def gestionar_consultas(queries):
+    while True:
+        print("\n CONSULTAS ANALÍTICAS")
+        print("a. Dispositivos con su empresa")
+        print("b. Rutas con detalles de routers")
+        print("c. Empresas sin routers")
+        print("d. Número de dispositivos por empresa")
+        print("e. Interfaz más usada en rutas")
+        print("f. Media de hops por router")
+        print("g1. Protocolo de ruteo más usado")
+        print("g2. Empresas con más de 2 dispositivos")
+        print("0. Volver al menú principal")
+
+        op = input("Seleccione una opción: ")
+
+        if op == "a":
+            result = queries.devices_with_company()
+        elif op == "b":
+            result = queries.routes_with_router_details()
+        elif op == "c":
+            result = queries.companies_without_routers()
+        elif op == "d":
+            result = queries.count_devices_per_company()
+        elif op == "e":
+            result = queries.most_used_interface()
+        elif op == "f":
+            result = queries.mean_hops_per_router()
+        elif op == "g1":
+            result = queries.routing_protocols_usage()
+        elif op == "g2":
+            result = queries.companies_with_more_than_two_devices()
+        elif op == "0":
+            break
+        else:
+            print(" Opción inválida.")
+            continue
+
+        # Mostrar resultados
+        print("\n Resultado de la consulta:")
+        if not result:
+            print(" (sin resultados)")
+        else:
+            for row in result:
+                print(row)
+
+
+if __name__ == "__main__":
+    menu()
+
